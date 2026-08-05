@@ -32,6 +32,15 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# 個人名を含む実データ（SQLite）。seed（架空の3名）だけコミットする。
+/data/*.db
+/data/*.db-shm
+/data/*.db-wal
+/data/*.db-journal
+/data/*.json
+!/data/*.seed.json
 
 # vercel
 .vercel

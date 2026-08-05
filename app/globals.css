@@ -3,24 +3,74 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --surface: #f4f4f5;
+  --accent: #2563eb;
+  --accent-foreground: #ffffff;
+  --danger: #dc2626;
+
+  /* 片手操作向けのタップターゲット最小サイズ（Android 48dp / iOS 44pt を上回る） */
+  --tap-target: 56px;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-danger: var(--danger);
+
+  /* Web フォントは使わない。UI は主に日本語で、屋外・電波不安定な現場での
+     読み込みコストに見合わないため OS 標準の日本語フォントに統一する。 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+
+  --spacing-tap: var(--tap-target);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ダークモードは追従しない: 屋外の直射日光下ではダークテーマの方がかえって
+   読みにくいため、現場での可読性を優先してライト固定にする
+   （layout.tsx の viewport.colorScheme も 'light' 固定）。 */
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  /* 引っ張って更新（pull-to-refresh）でフォーム入力中に画面が飛ぶのを防ぐ */
+  overscroll-behavior-y: none;
+}
+
+/* iOS はフォーカス時に input の font-size が 16px 未満だと自動でズームする。
+   userScalable:false を使わずにズームを防ぐための対策（viewport.ts 参照）。 */
+input,
+select,
+textarea {
+  font-size: max(1rem, 16px);
+}
+
+/* ノッチ・ホームインジケータを避けて配置するためのセーフエリア用ユーティリティ。
+   Tailwind v4 に同等のビルトインは無いため @utility として自前定義する。 */
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+@utility px-safe {
+  padding-left: max(env(safe-area-inset-left), 1rem);
+  padding-right: max(env(safe-area-inset-right), 1rem);
+}
+
+/* push-to-talk ボタンなど、長押し操作を伴う要素専用。
+   body 全体には適用しない（音声認識結果の手直し用テキストエリアは
+   通常どおり選択・コピーできる必要があるため）。 */
+@utility no-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
 }
