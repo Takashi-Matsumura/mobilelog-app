@@ -42,6 +42,12 @@ export const sqliteEmployeeRepository: EmployeeRepository = {
     return { id, name, cardSeq: 1, active: true };
   },
 
+  async updateName(id, name) {
+    const db = getDb();
+    db.prepare("UPDATE employees SET name = ? WHERE id = ?").run(name, id);
+    return requireFound(getById(id), id);
+  },
+
   async bumpCardSeq(id) {
     const db = getDb();
     db.prepare("UPDATE employees SET card_seq = card_seq + 1 WHERE id = ?").run(id);

@@ -32,6 +32,18 @@ export async function createEmployeeAction(formData: FormData): Promise<void> {
   redirect(`/admin/employees/${employee.id}`);
 }
 
+export async function updateEmployeeNameAction(employeeId: string, formData: FormData): Promise<void> {
+  await requireAdmin();
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) {
+    throw new Error("氏名を入力してください。");
+  }
+
+  await getEmployeeRepository().updateName(employeeId, name);
+  revalidatePath("/admin");
+  revalidatePath(`/admin/employees/${employeeId}`);
+}
+
 export async function reissueCardAction(employeeId: string): Promise<void> {
   await requireAdmin();
   await getEmployeeRepository().bumpCardSeq(employeeId);

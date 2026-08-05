@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { issueAdminToken } from "@/lib/auth/admin-token";
 import { ADMIN } from "@/lib/data/admins";
 import { env } from "@/lib/env";
@@ -15,6 +16,10 @@ export default async function AdminCardPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-6">
+      <Link href="/admin" className="text-sm font-medium text-accent">
+        ← 一覧に戻る
+      </Link>
+
       <h1 className="text-lg font-semibold text-foreground">管理者カード</h1>
       <CardPreview url={url} />
       <NfcWriteButton action={writeAdminCardAction} />

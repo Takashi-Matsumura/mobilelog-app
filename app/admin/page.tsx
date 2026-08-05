@@ -2,6 +2,8 @@ import Link from "next/link";
 import { listEmployees } from "@/lib/data/employees";
 import { env } from "@/lib/env";
 import { isNfcWriterAvailable } from "@/lib/nfc";
+import { EmployeeTable } from "@/components/admin/employee-table";
+import { setActiveAction } from "@/app/admin/employees/actions";
 
 export const metadata = { title: "従業員一覧 | 管理者" };
 export const dynamic = "force-dynamic";
@@ -44,30 +46,12 @@ export default async function AdminHomePage() {
         </div>
       )}
 
-      <ul className="flex flex-col gap-3">
-        {employees.map((employee) => (
-          <li key={employee.id}>
-            <Link
-              href={`/admin/employees/${employee.id}`}
-              className="flex items-center justify-between rounded-2xl bg-surface p-4"
-            >
-              <div>
-                <p className="font-medium text-foreground">{employee.name}</p>
-                <p className="text-xs text-foreground/60">
-                  {employee.id} ・ カード世代 {employee.cardSeq}
-                </p>
-              </div>
-              <span
-                className={`rounded-full px-2 py-1 text-xs ${
-                  employee.active ? "bg-accent/10 text-accent" : "bg-danger/10 text-danger"
-                }`}
-              >
-                {employee.active ? "有効" : "無効"}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <EmployeeTable
+        employees={employees.map((employee) => ({
+          ...employee,
+          toggleActiveAction: setActiveAction.bind(null, employee.id, !employee.active),
+        }))}
+      />
     </div>
   );
 }

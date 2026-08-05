@@ -1,8 +1,8 @@
 {
   "version": 1,
   "employees": [
-    { "id": "e001", "name": "山田 太郎", "cardSeq": 1, "active": true },
-    { "id": "e002", "name": "佐藤 花子", "cardSeq": 1, "active": true },
-    { "id": "e003", "name": "鈴木 一郎", "cardSeq": 1, "active": true }
+    { "id": "tag001", "name": "山田 太郎", "cardSeq": 1, "active": true },
+    { "id": "tag002", "name": "佐藤 花子", "cardSeq": 1, "active": true },
+    { "id": "tag003", "name": "鈴木 一郎", "cardSeq": 1, "active": true }
   ]
 }

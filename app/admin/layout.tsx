@@ -25,9 +25,6 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/admin" className="text-foreground/70 underline">
             一覧
           </Link>
-          <Link href="/admin/employees/new" className="text-foreground/70 underline">
-            新規登録
-          </Link>
           <Link href="/admin/admin-card" className="text-foreground/70 underline">
             管理者カード
           </Link>
