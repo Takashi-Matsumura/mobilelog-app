@@ -41,12 +41,22 @@ function isSafeCardUrl(url: string): boolean {
   return true;
 }
 
-export function ReaderLoginButton() {
+type ReaderLoginButtonProps = {
+  /** "primary": /reader-login の主導線。"compact": / の下部に埋め込む控えめな導線
+   *  （社員向けの「スマホにかざしてください」表示と競合しないよう小さくする）。 */
+  variant?: "primary" | "compact";
+};
+
+export function ReaderLoginButton({ variant = "primary" }: ReaderLoginButtonProps) {
   const [state, formAction, isPending] = useActionState(readCardLoginAction, null);
+  const isCompact = variant === "compact";
 
   // 読み取ったURLへは、Server Action内の redirect() ではなくクライアント側の
   // 遷移で移動する。埋め込みURLの origin（Tailscale IP等）が現在アクセス中の
   // originと異なる場合があり、そのケースを問題なく扱えるようにするため。
+  // 管理者カードなら /a/[token] を経由して /admin へ、社員カードなら /s/[token]
+  // を経由して通常のログインへ——どちらに行くかはタグの中身次第で、このボタン
+  // 自身は判断しない（/admin へ行くのは管理者カードを読んだ結果に過ぎない）。
   useEffect(() => {
     if (state?.ok && isSafeCardUrl(state.url)) {
       window.location.href = state.url;
@@ -54,19 +64,33 @@ export function ReaderLoginButton() {
   }, [state]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={isCompact ? "flex flex-col items-center gap-1" : "flex flex-col gap-2"}>
       <form action={formAction}>
         <button
           type="submit"
           disabled={isPending}
-          className="min-h-tap w-full rounded-xl bg-accent text-base font-semibold text-accent-foreground active:scale-[0.98] disabled:opacity-50"
+          className={
+            isCompact
+              ? "text-xs text-foreground/40 underline disabled:opacity-50"
+              : "min-h-tap w-full rounded-xl bg-accent text-base font-semibold text-accent-foreground active:scale-[0.98] disabled:opacity-50"
+          }
         >
-          {isPending ? "読み取り中…（カードをリーダーに乗せてください）" : "カードを読み取ってログイン"}
+          {isPending
+            ? "読み取り中…（カードをリーダーに乗せてください）"
+            : isCompact
+              ? "このPCに接続されたリーダーでカードを読み取る"
+              : "カードを読み取ってログイン"}
         </button>
       </form>
 
       {state?.ok === false && (
-        <p className="rounded-lg bg-danger/10 p-3 text-xs text-danger">
+        <p
+          className={
+            isCompact
+              ? "max-w-xs text-xs text-danger"
+              : "rounded-lg bg-danger/10 p-3 text-xs text-danger"
+          }
+        >
           {ERROR_MESSAGES[state.code]}
           {state.detail && <span className="block text-foreground/50">{state.detail}</span>}
         </p>

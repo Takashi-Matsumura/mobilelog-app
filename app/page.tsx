@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, Nfc } from "lucide-react";
 import { getCurrentSession } from "@/lib/auth/dal";
+import { ReaderLoginButton } from "@/components/reader-login-button";
 
 // トップページ = NFC / QR どちらからも到達しなかった場合の待受画面。
 // 実際のログインは /s/[token] （NFCタグ or QR が指す URL）が受け持つため、
@@ -66,9 +67,13 @@ export default async function Home() {
         </p>
       </div>
 
-      <Link href="/reader-login" className="mt-6 text-xs text-foreground/40 underline">
-        このPCに接続されたリーダーでカードを読み取る
-      </Link>
+      {/* 社員はスマホでNTAGをかざす（上のフロー）。この操作はNext.jsサーバに
+          物理接続されたPC/SCリーダー用の導線で、主に管理者が/adminへ入るために使う
+          （管理者カードなら /a/[token] 経由で /admin へ、社員カードなら通常の
+          ログインへ——どちらに行くかはタグの中身次第）。 */}
+      <div className="mt-6">
+        <ReaderLoginButton variant="compact" />
+      </div>
     </div>
   );
 }
