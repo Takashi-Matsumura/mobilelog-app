@@ -1,43 +1,23 @@
-import Link from "next/link";
-import { CheckCircle2, Nfc } from "lucide-react";
+import { Nfc } from "lucide-react";
 import { getCurrentSession } from "@/lib/auth/dal";
 import { ReaderLoginButton } from "@/components/reader-login-button";
+import { EmployeeHeader } from "@/components/employee-header";
+import { RecordsList } from "@/components/report/records-list";
 
 // トップページ = NFC / QR どちらからも到達しなかった場合の待受画面。
 // 実際のログインは /s/[token] （NFCタグ or QR が指す URL）が受け持つため、
 // ここには入力フォームは置かない。
 //
-// セッションが有効なら「誰としてログインしているか」と主要導線を表示する。
+// セッションが有効なら記録一覧をそのまま表示する（ログイン直後の画面に
+// 情報量を持たせるため。ヘッダーの氏名表示とログアウト導線もここで兼ねる）。
 export default async function Home() {
   const session = await getCurrentSession();
 
   if (session) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center pt-safe pb-safe px-safe bg-background text-center">
-        <div
-          aria-hidden
-          className="mb-8 flex h-24 w-24 items-center justify-center rounded-full bg-accent/10"
-        >
-          <CheckCircle2 className="h-11 w-11 text-accent" strokeWidth={1.5} />
-        </div>
-        <p className="text-sm text-foreground/60">ログイン中</p>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-          {session.employeeName} さん
-        </h1>
-        <div className="mt-8 flex w-full max-w-xs flex-col gap-3">
-          <Link
-            href="/record"
-            className="min-h-tap flex items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-foreground active:scale-[0.98]"
-          >
-            新しい記録
-          </Link>
-          <Link
-            href="/records"
-            className="min-h-tap flex items-center justify-center rounded-xl border border-black/10 bg-surface text-base font-medium text-foreground active:scale-[0.98]"
-          >
-            記録一覧
-          </Link>
-        </div>
+      <div className="flex flex-1 flex-col">
+        <EmployeeHeader employeeName={session.employeeName} />
+        <RecordsList employeeId={session.employeeId} />
       </div>
     );
   }

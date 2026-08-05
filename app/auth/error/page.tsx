@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 
 const MESSAGES: Record<string, string> = {
@@ -32,6 +33,13 @@ export default async function AuthErrorPage(props: PageProps<"/auth/error">) {
         ログインできませんでした
       </h1>
       <p className="mt-3 max-w-xs text-base leading-7 text-foreground/70">{message}</p>
+
+      <Link
+        href="/"
+        className="min-h-tap mt-8 flex w-full max-w-xs items-center justify-center rounded-xl bg-accent text-base font-semibold text-accent-foreground active:scale-[0.98]"
+      >
+        ログイン画面に戻る
+      </Link>
     </div>
   );
 }

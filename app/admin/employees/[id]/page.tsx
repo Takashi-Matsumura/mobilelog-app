@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { issueCardToken } from "@/lib/auth/card-token";
 import { findEmployee } from "@/lib/data/employees";
@@ -5,7 +6,13 @@ import { env } from "@/lib/env";
 import { CardPreview } from "@/components/admin/card-preview";
 import { ReissueButton } from "@/components/admin/reissue-button";
 import { NfcWriteButton } from "@/components/admin/nfc-write-button";
-import { reissueCardAction, setActiveAction, writeCardAction } from "@/app/admin/employees/actions";
+import { EmployeeNameEditor } from "@/components/admin/employee-name-editor";
+import {
+  reissueCardAction,
+  setActiveAction,
+  updateEmployeeNameAction,
+  writeCardAction,
+} from "@/app/admin/employees/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -21,11 +28,18 @@ export default async function EmployeeDetailPage(props: PageProps<"/admin/employ
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-6">
+      <Link href="/admin" className="text-sm font-medium text-accent">
+        ← 一覧に戻る
+      </Link>
+
       <header>
         <p className="text-xs text-foreground/60">
           {employee.id} ・ カード世代 {employee.cardSeq}
         </p>
-        <h1 className="text-lg font-semibold text-foreground">{employee.name}</h1>
+        <EmployeeNameEditor
+          name={employee.name}
+          action={updateEmployeeNameAction.bind(null, employee.id)}
+        />
       </header>
 
       <CardPreview url={url} />
