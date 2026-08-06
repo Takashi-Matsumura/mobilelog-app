@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Camera } from "lucide-react";
 import { getReportRepository } from "@/lib/data";
-import type { WorkReport } from "@/lib/data/types";
+import type { WorkReport, WorkReportDraft } from "@/lib/data/types";
 import { CLIENTS } from "@/lib/masters/clients";
 import { WORK_TYPES } from "@/lib/masters/work-types";
 import { RESULT_STATUSES } from "@/lib/masters/result-statuses";
@@ -16,14 +16,17 @@ function labelOf(choices: readonly { id: string; label: string }[], id: string):
 
 export function RecordsList({ employeeId }: { employeeId: string }) {
   const [reports, setReports] = useState<WorkReport[] | null>(null);
+  const [draft, setDraft] = useState<WorkReportDraft | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    getReportRepository()
-      .list({ employeeId })
-      .then((data) => {
-        if (!cancelled) setReports(data);
-      });
+    const repo = getReportRepository();
+    repo.list({ employeeId }).then((data) => {
+      if (!cancelled) setReports(data);
+    });
+    repo.loadDraft(employeeId).then((data) => {
+      if (!cancelled) setDraft(data);
+    });
     return () => {
       cancelled = true;
     };
@@ -40,6 +43,20 @@ export function RecordsList({ employeeId }: { employeeId: string }) {
           + 新しい記録
         </Link>
       </div>
+
+      {draft && (
+        <Link
+          href="/record"
+          className="flex items-center justify-between rounded-2xl border border-success/30 bg-success/10 p-4"
+        >
+          <div>
+            <p className="text-sm font-medium text-success">下書きがあります</p>
+            <p className="mt-0.5 text-xs text-foreground/60">
+              {draft.clientId ? labelOf(CLIENTS, draft.clientId) : "未入力の記録"} ・ 続きから入力する
+            </p>
+          </div>
+        </Link>
+      )}
 
       {reports === null && <p className="text-sm text-foreground/60">読み込み中…</p>}
 

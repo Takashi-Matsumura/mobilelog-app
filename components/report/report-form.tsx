@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { z } from "zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getReportRepository } from "@/lib/data";
 import { workReportInputSchema } from "@/lib/data/schema";
@@ -104,6 +105,17 @@ function describeValidationError(error: z.ZodError<WorkReportInput>): string {
   return `未入力の項目があります: ${labels.join("、")}`;
 }
 
+function collectInvalidFields(error: z.ZodError<WorkReportInput>): Set<keyof WorkReportInput> {
+  return new Set(error.issues.map((issue) => issue.path[0] as keyof WorkReportInput));
+}
+
+/** 開始/終了時刻は同じ「作業時間」Fieldブロックにまとまっているため、
+ *  どちらのキーでも同じ要素IDに解決する。 */
+function fieldElementId(key: keyof WorkReportInput): string {
+  const normalized = key === "endedAt" ? "startedAt" : key;
+  return `field-${normalized}`;
+}
+
 export function ReportForm({
   employeeId,
   employeeName,
@@ -115,7 +127,9 @@ export function ReportForm({
   const [state, setState] = useState<FormState>(emptyState);
   const [photos, setPhotos] = useState<PendingPhoto[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [invalidFields, setInvalidFields] = useState<Set<keyof WorkReportInput>>(new Set());
   const [submitting, setSubmitting] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
   const hydrated = useRef(false);
 
   // 下書きの復元（初回マウント時のみ）
@@ -168,15 +182,38 @@ export function ReportForm({
     setState((prev) => ({ ...prev, [key]: value }));
   }
 
+  async function handleSaveDraft() {
+    setSavingDraft(true);
+    try {
+      const candidate = toCandidate(state, employeeId);
+      await getReportRepository().saveDraft({
+        ...candidate,
+        employeeId,
+        updatedAt: new Date().toISOString(),
+      });
+      router.push("/");
+    } finally {
+      setSavingDraft(false);
+    }
+  }
+
   async function handleSubmit() {
     setErrorMessage(null);
     const candidate = toCandidate(state, employeeId);
     const parsed = workReportInputSchema.safeParse(candidate);
     if (!parsed.success) {
+      const invalid = collectInvalidFields(parsed.error);
+      setInvalidFields(invalid);
       setErrorMessage(describeValidationError(parsed.error));
+
+      const firstKey = parsed.error.issues[0]?.path[0] as keyof WorkReportInput | undefined;
+      const firstField = firstKey && document.getElementById(fieldElementId(firstKey));
+      firstField?.scrollIntoView({ behavior: "smooth", block: "center" });
+      firstField?.focus();
       return;
     }
 
+    setInvalidFields(new Set());
     setSubmitting(true);
     try {
       const repo = getReportRepository();
@@ -203,13 +240,28 @@ export function ReportForm({
 
   return (
     <div className="flex flex-1 flex-col pt-safe px-safe">
-      <header className="pb-2 pt-4">
-        <p className="text-sm text-foreground/60">{employeeName} さん</p>
-        <h1 className="text-lg font-semibold text-foreground">業務記録</h1>
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-4">
+        <Link
+          href="/"
+          className="justify-self-start whitespace-nowrap text-sm font-medium text-accent"
+        >
+          ← 一覧に戻る
+        </Link>
+        <h1 className="justify-self-center whitespace-nowrap text-lg font-semibold text-foreground">
+          業務記録
+        </h1>
+        <p className="justify-self-end whitespace-nowrap text-sm text-foreground/60">
+          {employeeName} さん
+        </p>
       </header>
 
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto pb-32 pt-2">
-        <Field label="訪問日" required>
+        <Field
+          label="訪問日"
+          required
+          fieldId={fieldElementId("visitedAt")}
+          invalid={invalidFields.has("visitedAt")}
+        >
           <input
             type="date"
             value={state.visitedAt}
@@ -218,7 +270,12 @@ export function ReportForm({
           />
         </Field>
 
-        <Field label="訪問先" required>
+        <Field
+          label="訪問先"
+          required
+          fieldId={fieldElementId("clientId")}
+          invalid={invalidFields.has("clientId")}
+        >
           <ChoiceGrid choices={CLIENTS} value={state.clientId} onChange={(id) => setField("clientId", id)} />
         </Field>
 
@@ -232,7 +289,12 @@ export function ReportForm({
           </Field>
         )}
 
-        <Field label="作業種別（複数選択可）" required>
+        <Field
+          label="作業種別（複数選択可）"
+          required
+          fieldId={fieldElementId("workTypeIds")}
+          invalid={invalidFields.has("workTypeIds")}
+        >
           <ChoiceChips
             choices={WORK_TYPES}
             values={state.workTypeIds}
@@ -240,7 +302,12 @@ export function ReportForm({
           />
         </Field>
 
-        <Field label="作業時間" required>
+        <Field
+          label="作業時間"
+          required
+          fieldId={fieldElementId("startedAt")}
+          invalid={invalidFields.has("startedAt") || invalidFields.has("endedAt")}
+        >
           <div className="flex items-center gap-2">
             <input
               type="time"
@@ -273,7 +340,12 @@ export function ReportForm({
           </div>
         </Field>
 
-        <Field label="作業内容" required>
+        <Field
+          label="作業内容"
+          required
+          fieldId={fieldElementId("workSummary")}
+          invalid={invalidFields.has("workSummary")}
+        >
           <VoiceField
             value={state.workSummary}
             onChange={(v) => setField("workSummary", v)}
@@ -282,7 +354,12 @@ export function ReportForm({
           />
         </Field>
 
-        <Field label="作業結果" required>
+        <Field
+          label="作業結果"
+          required
+          fieldId={fieldElementId("resultStatus")}
+          invalid={invalidFields.has("resultStatus")}
+        >
           <ChoiceGrid
             choices={RESULT_STATUSES}
             value={state.resultStatus}
@@ -290,7 +367,12 @@ export function ReportForm({
           />
         </Field>
 
-        <Field label="異常・不具合" required>
+        <Field
+          label="異常・不具合"
+          required
+          fieldId={fieldElementId("abnormalityType")}
+          invalid={invalidFields.has("abnormalityType")}
+        >
           <ChoiceGrid
             choices={ABNORMALITY_TYPES}
             value={state.abnormalityType}
@@ -298,7 +380,12 @@ export function ReportForm({
           />
         </Field>
 
-        <Field label="次回対応" required>
+        <Field
+          label="次回対応"
+          required
+          fieldId={fieldElementId("followUpNeeded")}
+          invalid={invalidFields.has("followUpNeeded")}
+        >
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -351,7 +438,15 @@ export function ReportForm({
         <div className="flex gap-2 py-3">
           <button
             type="button"
-            disabled={submitting}
+            disabled={submitting || savingDraft}
+            onClick={handleSaveDraft}
+            className="min-h-tap rounded-xl border border-success/30 bg-success/10 px-4 text-sm font-semibold text-success active:scale-[0.98] disabled:opacity-50"
+          >
+            {savingDraft ? "保存中…" : "一時保存"}
+          </button>
+          <button
+            type="button"
+            disabled={submitting || savingDraft}
             onClick={handleSubmit}
             className="min-h-tap flex-1 rounded-xl bg-accent text-base font-semibold text-accent-foreground active:scale-[0.98] disabled:opacity-50"
           >
